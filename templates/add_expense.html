@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}Add Expense{% endblock %}
+{% block page_title %}Add Expense{% endblock %}
+{% block page_subtitle %}Record a new expense entry{% endblock %}
+
+{% block content %}
+
+<!-- Breadcrumb -->
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{{ url_for('dashboard') }}">Dashboard</a>
+  <span class="breadcrumb-sep">›</span>
+  <span>Add Expense</span>
+</nav>
+
+<!-- Form Card -->
+<div class="form-card">
+
+  <div style="margin-bottom: 24px; text-align: center;">
+    <div style="font-size: 40px; margin-bottom: 8px">➕</div>
+    <h2 style="font-size: 20px; font-weight: 700; color: var(--text);">New Expense</h2>
+    <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">
+      Fill in the details below to record your expense.
+    </p>
+  </div>
+
+  <form method="POST" action="{{ url_for('add_expense') }}"
+        class="expense-form" novalidate id="addExpenseForm">
+
+    <div class="form-grid">
+
+      <!-- Amount -->
+      <div class="form-group">
+        <label for="amount">Amount <span class="required">*</span></label>
+        <div class="input-prefix-wrap">
+          <span class="input-prefix">₹</span>
+          <input
+            type="number"
+            id="amount"
+            name="amount"
+            step="0.01"
+            min="0.01"
+            placeholder="0.00"
+            value="{{ form_data.get('amount', '') }}"
+            required
+            autocomplete="off"
+          />
+        </div>
+      </div>
+
+      <!-- Category -->
+      <div class="form-group">
+        <label for="category">Category <span class="required">*</span></label>
+        <select id="category" name="category" required>
+          <option value="" disabled {% if not form_data.get('category') %}selected{% endif %}>
+            Select category
+          </option>
+          {% for cat in categories %}
+            <option value="{{ cat }}"
+              {% if form_data.get('category') == cat %}selected{% endif %}>
+              {{ cat }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Date -->
+      <div class="form-group">
+        <label for="date">Date <span class="required">*</span></label>
+        <input
+          type="date"
+          id="date"
+          name="date"
+          value="{{ form_data.get('date', today) }}"
+          max="{{ today }}"
+          required
+        />
+      </div>
+
+      <!-- Description -->
+      <div class="form-group">
+        <label for="description">Description</label>
+        <input
+          type="text"
+          id="description"
+          name="description"
+          placeholder="e.g. Lunch at café"
+          maxlength="200"
+          value="{{ form_data.get('description', '') }}"
+          autocomplete="off"
+        />
+        <span class="field-hint">Optional — max 200 characters</span>
+      </div>
+
+    </div><!-- /form-grid -->
+
+    <!-- Actions -->
+    <div class="form-actions">
+      <a href="{{ url_for('dashboard') }}" class="btn btn-ghost">Cancel</a>
+      <button type="submit" class="btn btn-primary" id="submitBtn">
+        💾 Save Expense
+      </button>
+    </div>
+
+  </form>
+</div>
+
+<!-- Quick category guide -->
+<div style="max-width: 640px; margin: 20px auto 0;">
+  <div class="card" style="padding: 16px 20px">
+    <p class="card-title" style="margin-bottom: 12px;">Category Guide</p>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+      {% set cat_icons = {
+        'Food': '🍔', 'Travel': '✈️', 'Shopping': '🛍️',
+        'Bills': '📄', 'Entertainment': '🎬',
+        'Health': '💊', 'Education': '📚', 'Others': '📦'
+      } %}
+      {% for cat in categories %}
+        <span class="badge badge-{{ cat|lower }}" style="font-size: 12px; padding: 5px 12px">
+          {{ cat_icons.get(cat, '💸') }} {{ cat }}
+        </span>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+{% endblock %}

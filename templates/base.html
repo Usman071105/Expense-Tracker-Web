@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Expense Tracker — Track, analyse, and visualise your personal expenses." />
+  <title>{% block title %}Expense Tracker{% endblock %} | ExpenseTracker</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- App CSS -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+<!-- ══ Sidebar ════════════════════════════════════════════ -->
+<aside class="sidebar" id="sidebar" role="navigation" aria-label="Main navigation">
+
+  <!-- Brand -->
+  <div class="sidebar-brand">
+    <div class="brand-icon" aria-hidden="true">💸</div>
+    <div class="brand-name">
+      ExpenseTracker
+      <span>Personal Finance</span>
+    </div>
+  </div>
+
+  <!-- Nav Links -->
+  <nav class="sidebar-nav">
+    <p class="nav-section-label">Main</p>
+
+    <a href="{{ url_for('dashboard') }}"
+       class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}"
+       id="nav-dashboard">
+      <span class="nav-icon">📊</span>
+      Dashboard
+    </a>
+
+    <a href="{{ url_for('add_expense') }}"
+       class="nav-link {% if request.endpoint == 'add_expense' %}active{% endif %}"
+       id="nav-add">
+      <span class="nav-icon">➕</span>
+      Add Expense
+    </a>
+
+    <a href="{{ url_for('view_expenses') }}"
+       class="nav-link {% if request.endpoint == 'view_expenses' %}active{% endif %}"
+       id="nav-expenses">
+      <span class="nav-icon">📋</span>
+      All Expenses
+    </a>
+
+    <p class="nav-section-label" style="margin-top:12px">Analytics</p>
+
+    <a href="{{ url_for('reports') }}"
+       class="nav-link {% if request.endpoint == 'reports' %}active{% endif %}"
+       id="nav-reports">
+      <span class="nav-icon">📈</span>
+      Reports
+    </a>
+  </nav>
+
+  <!-- Sidebar Footer -->
+  <div class="sidebar-footer">
+    Built with Flask &amp; SQLAlchemy<br />
+    <span style="color:var(--primary)">v2.0</span>
+  </div>
+</aside>
+
+<!-- Sidebar overlay (mobile) -->
+<div class="sidebar-overlay" id="sidebarOverlay" aria-hidden="true"></div>
+
+<!-- ══ Main Wrapper ═══════════════════════════════════════ -->
+<div class="main-wrapper">
+
+  <!-- Page Header -->
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">{% block page_title %}Dashboard{% endblock %}</h1>
+      <p class="page-subtitle">{% block page_subtitle %}{% endblock %}</p>
+    </div>
+    <div class="header-actions">
+      <button class="hamburger" id="hamburger" aria-label="Toggle sidebar" aria-expanded="false">☰</button>
+      <a href="{{ url_for('add_expense') }}" class="btn btn-primary btn-sm" id="header-add-btn">
+        ＋ Add Expense
+      </a>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main-content" id="main-content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Footer -->
+  <footer class="main-footer">
+    <span>© 2026 ExpenseTracker — Python Full Stack Mini Project</span>
+    <span>
+      Flask · SQLAlchemy · Chart.js ·
+      <a href="https://github.com" target="_blank" rel="noopener">GitHub</a>
+    </span>
+  </footer>
+</div>
+
+<!-- ══ Delete Confirmation Modal ══════════════════════════ -->
+<div class="modal-overlay" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+  <div class="modal">
+    <h3 id="deleteModalTitle">🗑 Delete Expense?</h3>
+    <p>This action is permanent and cannot be undone. Are you sure you want to delete this expense record?</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="cancelDeleteBtn">Cancel</button>
+      <button class="btn btn-danger" id="confirmDeleteBtn">Yes, Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ Toast Notifications ════════════════════════════════ -->
+<div class="toast-container" role="alert" aria-live="polite">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="toast toast-{{ category }}" id="toast-{{ loop.index }}">
+        <span class="toast-icon">
+          {% if category == 'success' %}✅{% else %}❌{% endif %}
+        </span>
+        <span class="toast-message">{{ message }}</span>
+        <button class="toast-close" aria-label="Dismiss notification">✕</button>
+      </div>
+    {% endfor %}
+  {% endwith %}
+</div>
+
+<!-- App JS -->
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

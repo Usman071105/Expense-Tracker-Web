@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}All Expenses{% endblock %}
+{% block page_title %}All Expenses{% endblock %}
+{% block page_subtitle %}Browse, search, filter and manage your expense records{% endblock %}
+
+{% block content %}
+
+<!-- Breadcrumb -->
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{{ url_for('dashboard') }}">Dashboard</a>
+  <span class="breadcrumb-sep">›</span>
+  <span>All Expenses</span>
+</nav>
+
+<!-- Filter / Search Bar -->
+<div class="filter-bar" role="search" aria-label="Filter expenses">
+
+  <div class="search-wrap">
+    <span class="search-icon" aria-hidden="true">🔍</span>
+    <input
+      type="text"
+      id="searchInput"
+      class="search-input"
+      placeholder="Search description, category, amount…"
+      autocomplete="off"
+      aria-label="Search expenses"
+    />
+  </div>
+
+  <select id="catFilter" aria-label="Filter by category">
+    <option value="">All Categories</option>
+    {% for cat in categories %}
+      <option value="{{ cat|lower }}">{{ cat }}</option>
+    {% endfor %}
+  </select>
+
+  <input
+    type="month"
+    id="monthFilter"
+    aria-label="Filter by month"
+    title="Filter by month"
+  />
+
+  <a href="{{ url_for('add_expense') }}" class="btn btn-primary btn-sm" id="table-add-btn">
+    ＋ Add New
+  </a>
+
+</div>
+
+<!-- Row count -->
+<p style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">
+  Showing <strong id="rowCount">{{ expenses|length }}</strong> records
+</p>
+
+<!-- Table -->
+<div class="table-wrapper">
+  <table id="expenseTable" aria-label="Expense records table">
+    <thead>
+      <tr>
+        <th style="width: 54px">#</th>
+        <th class="sortable" data-col="date">
+          Date <span class="sort-icon">↕</span>
+        </th>
+        <th>Category</th>
+        <th>Description</th>
+        <th class="sortable sorted" data-col="amount">
+          Amount <span class="sort-icon">↓</span>
+        </th>
+        <th style="width: 120px">Actions</th>
+      </tr>
+    </thead>
+
+    <tbody id="expenseTableBody">
+      {% for exp in expenses %}
+        {% set cat_icons = {
+          'Food': '🍔', 'Travel': '✈️', 'Shopping': '🛍️',
+          'Bills': '📄', 'Entertainment': '🎬',
+          'Health': '💊', 'Education': '📚', 'Others': '📦'
+        } %}
+        <tr
+          data-row="{{ exp.id }}"
+          data-date="{{ exp.date.strftime('%Y-%m-%d') }}"
+          data-amount="{{ exp.amount }}"
+          data-category="{{ exp.category|lower }}"
+        >
+          <td style="color: var(--text-muted); font-size: 12px">{{ exp.id }}</td>
+          <td>{{ exp.date.strftime("%d %b %Y") }}</td>
+          <td>
+            <span class="badge badge-{{ exp.category|lower }}">
+              {{ cat_icons.get(exp.category, '💸') }} {{ exp.category }}
+            </span>
+          </td>
+          <td style="color: var(--text-muted)">
+            {{ exp.description if exp.description else '—' }}
+          </td>
+          <td class="td-amount">₹{{ "{:,.2f}".format(exp.amount) }}</td>
+          <td class="td-actions">
+            <a href="{{ url_for('edit_expense', expense_id=exp.id) }}"
+               class="btn btn-ghost btn-sm btn-icon-only"
+               title="Edit expense #{{ exp.id }}"
+               aria-label="Edit expense {{ exp.id }}">
+              ✏️
+            </a>
+            <form method="POST" action="{{ url_for('delete_expense', expense_id=exp.id) }}"
+                  class="delete-form" id="delete-form-{{ exp.id }}">
+              <button type="button"
+                      class="btn btn-danger btn-sm btn-icon-only delete-trigger"
+                      title="Delete expense #{{ exp.id }}"
+                      aria-label="Delete expense {{ exp.id }}">
+                🗑
+              </button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <!-- Empty state (shown by JS when filters return 0) -->
+  <div id="tableEmpty" style="display:none">
+    <div class="empty-state">
+      <div class="empty-icon">🔍</div>
+      <h3>No results found</h3>
+      <p>Try adjusting your search or filter.</p>
+    </div>
+  </div>
+
+  {% if not expenses %}
+    <div class="empty-state">
+      <div class="empty-icon">📋</div>
+      <h3>No expenses yet</h3>
+      <p><a href="{{ url_for('add_expense') }}">Add your first expense</a> to get started.</p>
+    </div>
+  {% endif %}
+</div>
+
+<!-- Summary footer -->
+{% if expenses %}
+<div style="display:flex; justify-content:flex-end; margin-top: 12px">
+  <div class="card" style="padding: 12px 20px; display:inline-flex; gap: 24px; align-items:center">
+    <span style="font-size:13px; color: var(--text-muted)">
+      {{ expenses|length }} records
+    </span>
+    <span style="font-size:15px; font-weight: 700; color: var(--accent)">
+      Total: ₹{{ "{:,.2f}".format(expenses|sum(attribute='amount')) }}
+    </span>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

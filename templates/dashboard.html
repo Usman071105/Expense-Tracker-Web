@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Welcome back — here's your financial overview{% endblock %}
+
+{% block content %}
+
+<!-- ── KPI Cards ──────────────────────────────────────── -->
+<section class="kpi-grid" aria-label="Key performance indicators">
+
+  <div class="kpi-card card-hover">
+    <div class="kpi-top">
+      <span class="kpi-label">Total Expenses</span>
+      <div class="kpi-icon blue" aria-hidden="true">💰</div>
+    </div>
+    <div class="kpi-value" id="kpi-total">
+      ₹{{ "{:,.2f}".format(total) }}
+    </div>
+    <div class="kpi-sub">All time spending</div>
+  </div>
+
+  <div class="kpi-card card-hover">
+    <div class="kpi-top">
+      <span class="kpi-label">This Month</span>
+      <div class="kpi-icon green" aria-hidden="true">📅</div>
+    </div>
+    <div class="kpi-value" id="kpi-month">
+      ₹{{ "{:,.2f}".format(this_month) }}
+    </div>
+    <div class="kpi-sub">{{ today.strftime("%B %Y") }}</div>
+  </div>
+
+  <div class="kpi-card card-hover">
+    <div class="kpi-top">
+      <span class="kpi-label">Top Category</span>
+      <div class="kpi-icon yellow" aria-hidden="true">🏆</div>
+    </div>
+    <div class="kpi-value" id="kpi-top" style="font-size:20px;padding-top:4px;">
+      {{ top_cat }}
+    </div>
+    <div class="kpi-sub">Highest spending</div>
+  </div>
+
+  <div class="kpi-card card-hover">
+    <div class="kpi-top">
+      <span class="kpi-label">Total Records</span>
+      <div class="kpi-icon purple" aria-hidden="true">📝</div>
+    </div>
+    <div class="kpi-value" id="kpi-count">{{ count }}</div>
+    <div class="kpi-sub">Expense entries</div>
+  </div>
+
+</section>
+
+<!-- ── Charts ─────────────────────────────────────────── -->
+<section class="chart-grid" aria-label="Expense charts">
+
+  <!-- Doughnut — Category -->
+  <div class="chart-card">
+    <div class="card-header">
+      <h2 class="card-title">By Category</h2>
+      <a href="{{ url_for('reports') }}" class="btn btn-ghost btn-sm">View All →</a>
+    </div>
+    {% if cat_totals %}
+      <canvas id="categoryChart" aria-label="Category-wise expense doughnut chart"></canvas>
+    {% else %}
+      <div class="empty-state" style="padding:40px 20px">
+        <div class="empty-icon">🥧</div>
+        <p>No data yet — <a href="{{ url_for('add_expense') }}">add an expense</a></p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Line — Monthly Trend -->
+  <div class="chart-card">
+    <div class="card-header">
+      <h2 class="card-title">Monthly Trend</h2>
+      <a href="{{ url_for('reports') }}" class="btn btn-ghost btn-sm">Full Report →</a>
+    </div>
+    <canvas id="trendChart" aria-label="Monthly expense trend line chart"></canvas>
+  </div>
+
+</section>
+
+<!-- ── Recent Transactions ────────────────────────────── -->
+<div class="card" style="animation: slideUp 0.4s ease 0.35s backwards">
+  <div class="section-header">
+    <h2 class="section-title">
+      <span class="icon">🕐</span> Recent Transactions
+    </h2>
+    <a href="{{ url_for('view_expenses') }}" class="btn btn-ghost btn-sm">View All</a>
+  </div>
+
+  {% if recent %}
+    <div class="recent-list">
+      {% for exp in recent %}
+        {% set icons = {
+          'Food': '🍔', 'Travel': '✈️', 'Shopping': '🛍️',
+          'Bills': '📄', 'Entertainment': '🎬',
+          'Health': '💊', 'Education': '📚', 'Others': '📦'
+        } %}
+        {% set colors = {
+          'Food': '#f0883e', 'Travel': '#58a6ff', 'Shopping': '#bc8cff',
+          'Bills': '#f85149', 'Entertainment': '#39c5cf',
+          'Health': '#3fb950', 'Education': '#a5d6ff', 'Others': '#8b949e'
+        } %}
+        <div class="recent-item">
+          <div class="recent-icon"
+               style="background: {{ colors.get(exp.category, '#58a6ff') }}20">
+            {{ icons.get(exp.category, '💸') }}
+          </div>
+          <div class="recent-info">
+            <div class="recent-desc">
+              {{ exp.description if exp.description else exp.category }}
+            </div>
+            <div class="recent-meta">
+              <span class="badge badge-{{ exp.category|lower }}">{{ exp.category }}</span>
+              &nbsp;·&nbsp; {{ exp.date.strftime("%d %b %Y") }}
+            </div>
+          </div>
+          <div class="recent-amount">₹{{ "{:,.2f}".format(exp.amount) }}</div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state" style="padding: 30px 0">
+      <div class="empty-icon">💸</div>
+      <h3>No expenses yet</h3>
+      <p>Start by <a href="{{ url_for('add_expense') }}">adding your first expense</a></p>
+    </div>
+  {% endif %}
+</div>
+
+{% endblock %}

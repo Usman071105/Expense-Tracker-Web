@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Expense #{{ expense.id }}{% endblock %}
+{% block page_title %}Edit Expense{% endblock %}
+{% block page_subtitle %}Modify an existing expense record{% endblock %}
+
+{% block content %}
+
+<!-- Breadcrumb -->
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{{ url_for('dashboard') }}">Dashboard</a>
+  <span class="breadcrumb-sep">›</span>
+  <a href="{{ url_for('view_expenses') }}">All Expenses</a>
+  <span class="breadcrumb-sep">›</span>
+  <span>Edit #{{ expense.id }}</span>
+</nav>
+
+<!-- Form Card -->
+<div class="form-card">
+
+  <div style="margin-bottom: 24px; text-align: center;">
+    <div style="font-size: 40px; margin-bottom: 8px">✏️</div>
+    <h2 style="font-size: 20px; font-weight: 700; color: var(--text);">
+      Edit Expense <span style="color: var(--primary)">#{{ expense.id }}</span>
+    </h2>
+    <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">
+      Update the fields below and save your changes.
+    </p>
+  </div>
+
+  <!-- Current record info -->
+  <div class="card" style="padding: 14px 18px; margin-bottom: 22px;
+       border-color: rgba(88,166,255,0.2); background: rgba(88,166,255,0.05);">
+    <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 4px;">Current Record</p>
+    <div style="display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px;">
+      <span>
+        <strong style="color: var(--text-muted)">Amount:</strong>
+        <strong style="color: var(--accent)"> ₹{{ "{:,.2f}".format(expense.amount) }}</strong>
+      </span>
+      <span>
+        <strong style="color: var(--text-muted)">Category:</strong>
+        <span class="badge badge-{{ expense.category|lower }}" style="margin-left: 4px">
+          {{ expense.category }}
+        </span>
+      </span>
+      <span>
+        <strong style="color: var(--text-muted)">Date:</strong>
+        {{ expense.date.strftime("%d %b %Y") }}
+      </span>
+    </div>
+  </div>
+
+  <form method="POST"
+        action="{{ url_for('edit_expense', expense_id=expense.id) }}"
+        class="expense-form" novalidate id="editExpenseForm">
+
+    <div class="form-grid">
+
+      <!-- Amount -->
+      <div class="form-group">
+        <label for="amount">Amount <span class="required">*</span></label>
+        <div class="input-prefix-wrap">
+          <span class="input-prefix">₹</span>
+          <input
+            type="number"
+            id="amount"
+            name="amount"
+            step="0.01"
+            min="0.01"
+            placeholder="0.00"
+            value="{{ form_data.get('amount') or expense.amount }}"
+            required
+            autocomplete="off"
+          />
+        </div>
+      </div>
+
+      <!-- Category -->
+      <div class="form-group">
+        <label for="category">Category <span class="required">*</span></label>
+        <select id="category" name="category" required>
+          <option value="" disabled>Select category</option>
+          {% for cat in categories %}
+            <option value="{{ cat }}"
+              {% if (form_data.get('category') or expense.category) == cat %}
+                selected
+              {% endif %}>
+              {{ cat }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Date -->
+      <div class="form-group">
+        <label for="date">Date <span class="required">*</span></label>
+        <input
+          type="date"
+          id="date"
+          name="date"
+          value="{{ form_data.get('date') or expense.date.strftime('%Y-%m-%d') }}"
+          required
+        />
+      </div>
+
+      <!-- Description -->
+      <div class="form-group">
+        <label for="description">Description</label>
+        <input
+          type="text"
+          id="description"
+          name="description"
+          placeholder="e.g. Lunch at café"
+          maxlength="200"
+          value="{{ form_data.get('description') if form_data.get('description') is not none else (expense.description or '') }}"
+          autocomplete="off"
+        />
+        <span class="field-hint">Optional — max 200 characters</span>
+      </div>
+
+    </div><!-- /form-grid -->
+
+    <!-- Actions -->
+    <div class="form-actions">
+      <a href="{{ url_for('view_expenses') }}" class="btn btn-ghost">Cancel</a>
+
+      <!-- Delete directly from edit page -->
+      <form method="POST"
+            action="{{ url_for('delete_expense', expense_id=expense.id) }}"
+            style="display:inline" id="delete-form-edit">
+        <button type="button"
+                class="btn btn-danger delete-trigger">
+          🗑 Delete
+        </button>
+      </form>
+
+      <button type="submit" class="btn btn-primary">
+        💾 Save Changes
+      </button>
+    </div>
+
+  </form>
+</div>
+
+{% endblock %}

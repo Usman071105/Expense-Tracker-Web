@@ -1,0 +1,893 @@
+{% extends "base.html" %}
+
+{% block title %}Reports & Download Centre{% endblock %}
+{% block page_title %}Reports & Analytics{% endblock %}
+{% block page_subtitle %}Analyse your spending and download detailed reports{% endblock %}
+
+{% block extra_head %}
+<style>
+/* ── Report Download Centre ─────────────────────────────── */
+.download-centre {
+  background: linear-gradient(135deg, rgba(31,111,235,0.08) 0%, rgba(63,185,80,0.05) 100%);
+  border: 1px solid rgba(88,166,255,0.25);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  margin-bottom: 28px;
+  position: relative;
+  overflow: hidden;
+}
+.download-centre::before {
+  content: '';
+  position: absolute;
+  top: -40px; right: -40px;
+  width: 180px; height: 180px;
+  background: radial-gradient(circle, rgba(88,166,255,0.1) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.download-centre-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.download-centre-icon {
+  width: 48px; height: 48px;
+  background: linear-gradient(135deg, var(--primary-dim), var(--primary));
+  border-radius: var(--radius-md);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  box-shadow: 0 4px 16px rgba(88,166,255,0.3);
+}
+.download-centre-title { font-size: 18px; font-weight: 700; color: var(--text); }
+.download-centre-sub   { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+/* ── Period Tabs ─────────────────────────────────────────── */
+.period-tabs {
+  display: flex;
+  gap: 6px;
+  background: var(--bg-body);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 4px;
+  width: fit-content;
+  margin-bottom: 24px;
+}
+.period-tab {
+  padding: 8px 20px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: var(--transition);
+  display: flex; align-items: center; gap: 6px;
+}
+.period-tab:hover { color: var(--text); background: var(--bg-card); }
+.period-tab.active {
+  background: var(--primary-dim);
+  color: white;
+  box-shadow: 0 2px 8px rgba(31,111,235,0.4);
+}
+
+/* ── Period Panel ────────────────────────────────────────── */
+.period-panel { display: none; }
+.period-panel.active { display: block; }
+
+.period-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: flex-end;
+  margin-bottom: 24px;
+}
+.period-controls .form-group { margin: 0; min-width: 140px; }
+.period-controls label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 6px;
+}
+.period-controls select {
+  padding: 9px 13px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-body);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13.5px;
+  min-width: 140px;
+  cursor: pointer;
+}
+.period-controls select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(88,166,255,0.1);
+}
+.preview-btn {
+  padding: 9px 18px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: var(--transition);
+  display: flex; align-items: center; gap: 6px;
+  white-space: nowrap;
+}
+.preview-btn:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-glow); }
+
+/* ── Live Preview Stats ──────────────────────────────────── */
+.preview-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+  padding: 16px;
+  background: var(--bg-body);
+  border: 1px solid var(--border-muted);
+  border-radius: var(--radius-md);
+  position: relative;
+  min-height: 90px;
+}
+.preview-stat {
+  display: flex; flex-direction: column; gap: 4px;
+}
+.preview-stat-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+.preview-stat-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+}
+.preview-stat-value.green { color: var(--accent); }
+.preview-stat-value.blue  { color: var(--primary); }
+.preview-stat-value.gold  { color: var(--warning); }
+
+.preview-label-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--primary);
+  background: var(--primary-glow);
+  border: 1px solid rgba(88,166,255,0.2);
+  padding: 2px 10px;
+  border-radius: 20px;
+  width: fit-content;
+  margin-bottom: 10px;
+}
+
+.preview-loading {
+  position: absolute; inset: 0;
+  display: none;
+  align-items: center; justify-content: center;
+  background: rgba(13,17,23,0.7);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  color: var(--text-muted);
+  gap: 8px;
+  z-index: 2;
+}
+.preview-loading.show { display: flex; }
+
+.spinner {
+  width: 16px; height: 16px;
+  border: 2px solid var(--border);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.preview-empty {
+  grid-column: 1/-1;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+  padding: 12px 0;
+}
+
+/* ── Download Button Group ───────────────────────────────── */
+.download-btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.btn-dl {
+  display: inline-flex; align-items: center; gap: 9px;
+  padding: 11px 22px;
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  transition: var(--transition);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.btn-dl-pdf {
+  background: rgba(220,38,38,0.1);
+  color: #f87171;
+  border-color: rgba(220,38,38,0.35);
+}
+.btn-dl-pdf:hover {
+  background: rgba(220,38,38,0.2);
+  border-color: #dc2626;
+  color: #fca5a5;
+  box-shadow: 0 0 16px rgba(220,38,38,0.25);
+  transform: translateY(-1px);
+}
+.btn-dl-csv {
+  background: rgba(22,163,74,0.1);
+  color: #4ade80;
+  border-color: rgba(22,163,74,0.35);
+}
+.btn-dl-csv:hover {
+  background: rgba(22,163,74,0.2);
+  border-color: #16a34a;
+  color: #86efac;
+  box-shadow: 0 0 16px rgba(22,163,74,0.25);
+  transform: translateY(-1px);
+}
+.btn-dl-icon { font-size: 16px; }
+
+/* ── Quick Download Strip ────────────────────────────────── */
+.quick-download-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 28px;
+}
+.quick-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+  transition: var(--transition);
+}
+.quick-card:hover { border-color: var(--primary); background: var(--bg-card-hover); }
+.quick-card-title {
+  font-size: 13px; font-weight: 700; color: var(--text);
+  margin-bottom: 4px;
+  display: flex; align-items: center; gap: 8px;
+}
+.quick-card-sub { font-size: 11.5px; color: var(--text-muted); margin-bottom: 14px; }
+.quick-btns { display: flex; gap: 8px; }
+.quick-btn {
+  flex: 1;
+  padding: 7px 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  transition: var(--transition);
+}
+.quick-btn-pdf {
+  background: rgba(220,38,38,0.08);
+  color: #f87171;
+  border-color: rgba(220,38,38,0.3);
+}
+.quick-btn-pdf:hover { background: rgba(220,38,38,0.18); border-color: #dc2626; }
+.quick-btn-csv {
+  background: rgba(22,163,74,0.08);
+  color: #4ade80;
+  border-color: rgba(22,163,74,0.3);
+}
+.quick-btn-csv:hover { background: rgba(22,163,74,0.18); border-color: #16a34a; }
+
+.section-divider {
+  display: flex; align-items: center; gap: 14px;
+  margin: 28px 0 22px;
+  color: var(--text-muted);
+  font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
+}
+.section-divider::before, .section-divider::after {
+  content: ''; flex: 1; height: 1px; background: var(--border-muted);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Breadcrumb -->
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="{{ url_for('dashboard') }}">Dashboard</a>
+  <span class="breadcrumb-sep">›</span>
+  <span>Reports</span>
+</nav>
+
+<!-- ══════════════════════════════════════════════════════════
+     REPORT DOWNLOAD CENTRE
+     ══════════════════════════════════════════════════════════ -->
+<div class="download-centre" aria-label="Report Download Centre">
+
+  <div class="download-centre-header">
+    <div class="download-centre-icon">📥</div>
+    <div>
+      <div class="download-centre-title">Report Download Centre</div>
+      <div class="download-centre-sub">Select a period, preview the data, and download your report as PDF or CSV</div>
+    </div>
+  </div>
+
+  <!-- Period Tabs -->
+  <div class="period-tabs" role="tablist" aria-label="Report period">
+    <button class="period-tab active" role="tab" aria-selected="true"
+            id="tab-monthly" aria-controls="panel-monthly"
+            onclick="switchTab('monthly')">
+      📅 Monthly
+    </button>
+    <button class="period-tab" role="tab" aria-selected="false"
+            id="tab-weekly" aria-controls="panel-weekly"
+            onclick="switchTab('weekly')">
+      📆 Weekly
+    </button>
+    <button class="period-tab" role="tab" aria-selected="false"
+            id="tab-yearly" aria-controls="panel-yearly"
+            onclick="switchTab('yearly')">
+      🗓 Yearly
+    </button>
+  </div>
+
+  <!-- ── Monthly Panel ── -->
+  <div class="period-panel active" id="panel-monthly" role="tabpanel" aria-labelledby="tab-monthly">
+    <div class="period-controls">
+      <div class="form-group">
+        <label for="monthly-year">Year</label>
+        <select id="monthly-year" onchange="fetchPreview('monthly')">
+          {% for y in years %}
+            <option value="{{ y }}" {% if y == today.year %}selected{% endif %}>{{ y }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="monthly-month">Month</label>
+        <select id="monthly-month" onchange="fetchPreview('monthly')">
+          {% for m_num, m_name in [
+              (1,'January'),(2,'February'),(3,'March'),(4,'April'),
+              (5,'May'),(6,'June'),(7,'July'),(8,'August'),
+              (9,'September'),(10,'October'),(11,'November'),(12,'December')
+          ] %}
+            <option value="{{ m_num }}" {% if m_num == today.month %}selected{% endif %}>{{ m_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="preview-btn" onclick="fetchPreview('monthly')">
+        🔍 Preview Report
+      </button>
+    </div>
+
+    <!-- Live Preview -->
+    <div class="preview-stats" id="preview-monthly">
+      <div class="preview-loading" id="loading-monthly">
+        <div class="spinner"></div> Loading preview…
+      </div>
+      <div class="preview-empty" id="empty-monthly">Select a period and click Preview</div>
+    </div>
+
+    <!-- Download Buttons -->
+    <div class="download-btn-group">
+      <a id="dl-pdf-monthly" href="#" class="btn-dl btn-dl-pdf"
+         onclick="return triggerDownload('monthly','pdf')">
+        <span class="btn-dl-icon">📄</span> Download PDF Report
+      </a>
+      <a id="dl-csv-monthly" href="#" class="btn-dl btn-dl-csv"
+         onclick="return triggerDownload('monthly','csv')">
+        <span class="btn-dl-icon">📊</span> Download CSV Report
+      </a>
+    </div>
+  </div>
+
+  <!-- ── Weekly Panel ── -->
+  <div class="period-panel" id="panel-weekly" role="tabpanel" aria-labelledby="tab-weekly">
+    <div class="period-controls">
+      <div class="form-group">
+        <label for="weekly-year">Year</label>
+        <select id="weekly-year" onchange="fetchPreview('weekly')">
+          {% for y in years %}
+            <option value="{{ y }}" {% if y == today.year %}selected{% endif %}>{{ y }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="weekly-week">Week Number</label>
+        <select id="weekly-week" onchange="fetchPreview('weekly')">
+          {% for w in range(1, 54) %}
+            <option value="{{ w }}" {% if w == today.isocalendar()[1] %}selected{% endif %}>
+              Week {{ "%02d"|format(w) }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="preview-btn" onclick="fetchPreview('weekly')">
+        🔍 Preview Report
+      </button>
+    </div>
+
+    <div class="preview-stats" id="preview-weekly">
+      <div class="preview-loading" id="loading-weekly">
+        <div class="spinner"></div> Loading preview…
+      </div>
+      <div class="preview-empty" id="empty-weekly">Select a period and click Preview</div>
+    </div>
+
+    <div class="download-btn-group">
+      <a href="#" class="btn-dl btn-dl-pdf" onclick="return triggerDownload('weekly','pdf')">
+        <span class="btn-dl-icon">📄</span> Download PDF Report
+      </a>
+      <a href="#" class="btn-dl btn-dl-csv" onclick="return triggerDownload('weekly','csv')">
+        <span class="btn-dl-icon">📊</span> Download CSV Report
+      </a>
+    </div>
+  </div>
+
+  <!-- ── Yearly Panel ── -->
+  <div class="period-panel" id="panel-yearly" role="tabpanel" aria-labelledby="tab-yearly">
+    <div class="period-controls">
+      <div class="form-group">
+        <label for="yearly-year">Year</label>
+        <select id="yearly-year" onchange="fetchPreview('yearly')">
+          {% for y in years %}
+            <option value="{{ y }}" {% if y == today.year %}selected{% endif %}>{{ y }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="preview-btn" onclick="fetchPreview('yearly')">
+        🔍 Preview Report
+      </button>
+    </div>
+
+    <div class="preview-stats" id="preview-yearly">
+      <div class="preview-loading" id="loading-yearly">
+        <div class="spinner"></div> Loading preview…
+      </div>
+      <div class="preview-empty" id="empty-yearly">Select a period and click Preview</div>
+    </div>
+
+    <div class="download-btn-group">
+      <a href="#" class="btn-dl btn-dl-pdf" onclick="return triggerDownload('yearly','pdf')">
+        <span class="btn-dl-icon">📄</span> Download PDF Report
+      </a>
+      <a href="#" class="btn-dl btn-dl-csv" onclick="return triggerDownload('yearly','csv')">
+        <span class="btn-dl-icon">📊</span> Download CSV Report
+      </a>
+    </div>
+  </div>
+
+</div><!-- /.download-centre -->
+
+<!-- ══════════════════════════════════════════════════════════
+     QUICK ONE-CLICK DOWNLOAD STRIP
+     ══════════════════════════════════════════════════════════ -->
+<div class="quick-download-strip">
+
+  <div class="quick-card">
+    <div class="quick-card-title">📆 This Week</div>
+    <div class="quick-card-sub">
+      Week {{ today.isocalendar()[1] }}, {{ today.year }}
+    </div>
+    <div class="quick-btns">
+      <a href="{{ url_for('download_pdf', period='weekly', year=today.year, week=today.isocalendar()[1]) }}"
+         class="quick-btn quick-btn-pdf">📄 PDF</a>
+      <a href="{{ url_for('download_csv', period='weekly', year=today.year, week=today.isocalendar()[1]) }}"
+         class="quick-btn quick-btn-csv">📊 CSV</a>
+    </div>
+  </div>
+
+  <div class="quick-card">
+    <div class="quick-card-title">📅 This Month</div>
+    <div class="quick-card-sub">
+      {{ today.strftime('%B %Y') }}
+    </div>
+    <div class="quick-btns">
+      <a href="{{ url_for('download_pdf', period='monthly', year=today.year, month=today.month) }}"
+         class="quick-btn quick-btn-pdf">📄 PDF</a>
+      <a href="{{ url_for('download_csv', period='monthly', year=today.year, month=today.month) }}"
+         class="quick-btn quick-btn-csv">📊 CSV</a>
+    </div>
+  </div>
+
+  <div class="quick-card">
+    <div class="quick-card-title">🗓 This Year</div>
+    <div class="quick-card-sub">{{ today.year }}</div>
+    <div class="quick-btns">
+      <a href="{{ url_for('download_pdf', period='yearly', year=today.year) }}"
+         class="quick-btn quick-btn-pdf">📄 PDF</a>
+      <a href="{{ url_for('download_csv', period='yearly', year=today.year) }}"
+         class="quick-btn quick-btn-csv">📊 CSV</a>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     ANALYTICS SECTION DIVIDER
+     ══════════════════════════════════════════════════════════ -->
+<div class="section-divider">Analytics Overview</div>
+
+<!-- ── Summary KPIs ─────────────────────────────────────── -->
+<section class="kpi-grid" style="margin-bottom: 24px">
+
+  <div class="kpi-card">
+    <div class="kpi-top">
+      <span class="kpi-label">Total Spent</span>
+      <div class="kpi-icon blue">💰</div>
+    </div>
+    <div class="kpi-value">₹{{ "{:,.2f}".format(total) }}</div>
+    <div class="kpi-sub">All time</div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-top">
+      <span class="kpi-label">This Month</span>
+      <div class="kpi-icon green">📅</div>
+    </div>
+    <div class="kpi-value">₹{{ "{:,.2f}".format(this_month) }}</div>
+    <div class="kpi-sub">Current month total</div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-top">
+      <span class="kpi-label">Top Category</span>
+      <div class="kpi-icon yellow">🏆</div>
+    </div>
+    <div class="kpi-value" style="font-size: 18px; padding-top: 6px">{{ top_cat }}</div>
+    <div class="kpi-sub">Highest spending</div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-top">
+      <span class="kpi-label">Total Records</span>
+      <div class="kpi-icon purple">📝</div>
+    </div>
+    <div class="kpi-value">{{ count }}</div>
+    <div class="kpi-sub">All time entries</div>
+  </div>
+
+</section>
+
+<!-- ── Charts ─────────────────────────────────────────── -->
+<section class="reports-grid" aria-label="Report charts">
+
+  <!-- Monthly Bar Chart -->
+  <div class="chart-card">
+    <div class="card-header">
+      <h2 class="card-title">Monthly Spending</h2>
+    </div>
+    {% if monthly_summary %}
+      <canvas id="monthlyBarChart" aria-label="Monthly spending bar chart"></canvas>
+    {% else %}
+      <div class="empty-state" style="padding: 40px 0">
+        <div class="empty-icon">📊</div>
+        <p>No monthly data available.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Category Pie Chart -->
+  <div class="chart-card">
+    <div class="card-header">
+      <h2 class="card-title">Category Breakdown</h2>
+    </div>
+    {% if cat_totals %}
+      <canvas id="reportsPieChart" aria-label="Category pie chart"></canvas>
+    {% else %}
+      <div class="empty-state" style="padding: 40px 0">
+        <div class="empty-icon">🥧</div>
+        <p>No category data available.</p>
+      </div>
+    {% endif %}
+  </div>
+
+</section>
+
+<!-- ── Category Analysis ──────────────────────────────── -->
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px">
+
+  <!-- Category bar chart (text) -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Category Analysis</h2>
+    </div>
+
+    {% if cat_totals %}
+      {% set max_val = cat_totals.values()|list|max %}
+      <div class="category-bar-list">
+        {% set cat_colors = [
+          '#58a6ff','#3fb950','#d29922','#f85149',
+          '#bc8cff','#f0883e','#39c5cf','#e3b341'
+        ] %}
+        {% for cat, amt in cat_totals.items() %}
+          {% set pct = (amt / total * 100)|round(1) if total else 0 %}
+          {% set bar_pct = (amt / max_val * 100)|round(1) if max_val else 0 %}
+          {% set color = cat_colors[loop.index0 % cat_colors|length] %}
+          <div class="cat-bar-row">
+            <div class="cat-bar-label">
+              <span>{{ cat }}</span>
+              <span>₹{{ "{:,.2f}".format(amt) }} &nbsp;({{ pct }}%)</span>
+            </div>
+            <div class="cat-bar-track">
+              <div class="cat-bar-fill"
+                   style="width: {{ bar_pct }}%; background: {{ color }}">
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state" style="padding: 20px 0">
+        <p>No category data available.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Summary stats -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Summary Statistics</h2>
+    </div>
+
+    <div class="stats-list">
+      <div class="stats-row">
+        <span class="label">Grand Total</span>
+        <span class="value green">₹{{ "{:,.2f}".format(total) }}</span>
+      </div>
+      <div class="stats-row">
+        <span class="label">Total Records</span>
+        <span class="value blue">{{ count }}</span>
+      </div>
+      <div class="stats-row">
+        <span class="label">Average per Record</span>
+        <span class="value">
+          ₹{{ "{:,.2f}".format(total / count) if count else "0.00" }}
+        </span>
+      </div>
+      <div class="stats-row">
+        <span class="label">Highest Category</span>
+        <span class="value">{{ top_cat }}</span>
+      </div>
+      <div class="stats-row">
+        <span class="label">Categories Used</span>
+        <span class="value">{{ cat_totals|length }}</span>
+      </div>
+      <div class="stats-row">
+        <span class="label">Months Tracked</span>
+        <span class="value">{{ monthly_summary|length }}</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Monthly Summary Table ──────────────────────────── -->
+{% if monthly_summary %}
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Month-wise Summary</h2>
+  </div>
+
+  <div class="table-wrapper" style="border: none">
+    <table class="summary-table">
+      <thead>
+        <tr>
+          <th>Month</th>
+          <th>Total Spent</th>
+          <th>% of All Time</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in monthly_summary %}
+          {% set pct = (row.total / total * 100)|round(1) if total else 0 %}
+          <tr>
+            <td>{{ row.label }}</td>
+            <td class="td-amount">₹{{ "{:,.2f}".format(row.total) }}</td>
+            <td>
+              <div style="display: flex; align-items: center; gap: 10px">
+                <div style="flex: 1; height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; min-width: 80px">
+                  <div style="height: 100%; width: {{ pct }}%; background: var(--primary); border-radius: 3px; transition: width 0.6s ease"></div>
+                </div>
+                <span style="font-size: 12px; color: var(--text-muted); white-space: nowrap">{{ pct }}%</span>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ── Chart.js data (passed from Flask) ──────────────────────
+const monthlyLabels = {{ monthly_summary | map(attribute='label') | list | tojson }};
+const monthlyData   = {{ monthly_summary | map(attribute='total') | list | tojson }};
+const catLabels     = {{ cat_totals.keys()   | list | tojson }};
+const catData       = {{ cat_totals.values() | list | tojson }};
+
+// ── Monthly Bar Chart ───────────────────────────────────────
+ready(function() {
+  const barCtx = document.getElementById('monthlyBarChart');
+  if (barCtx && monthlyLabels.length) {
+    new Chart(barCtx, {
+      type: 'bar',
+      data: {
+        labels: monthlyLabels,
+        datasets: [{
+          label: 'Total Spent (Rs)',
+          data: monthlyData,
+          backgroundColor: CHART_COLORS.slice(0, monthlyLabels.length),
+          borderRadius: 6,
+          borderSkipped: false,
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: ctx => ' Rs ' + ctx.parsed.y.toLocaleString('en-IN', {minimumFractionDigits: 2}) } }
+        },
+        scales: {
+          x: { grid: { color: 'rgba(48,54,61,0.5)' }, ticks: { color: '#8b949e', font: { size: 11 } } },
+          y: { grid: { color: 'rgba(48,54,61,0.5)' }, ticks: { color: '#8b949e', font: { size: 11 },
+                callback: v => 'Rs ' + v.toLocaleString('en-IN') } }
+        }
+      }
+    });
+  }
+});
+
+// ── Category Pie Chart ──────────────────────────────────────
+ready(function() {
+  const pieCtx = document.getElementById('reportsPieChart');
+  if (pieCtx && catLabels.length) {
+    new Chart(pieCtx, {
+      type: 'doughnut',
+      data: {
+        labels: catLabels,
+        datasets: [{
+          data: catData,
+          backgroundColor: CHART_COLORS.slice(0, catLabels.length),
+          borderColor: '#161b22',
+          borderWidth: 3,
+          hoverOffset: 8,
+        }]
+      },
+      options: {
+        responsive: true,
+        cutout: '62%',
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: { color: '#8b949e', font: { size: 11 }, padding: 12, boxWidth: 12, usePointStyle: true }
+          },
+          tooltip: { callbacks: { label: ctx => ` Rs ${ctx.parsed.toLocaleString('en-IN', {minimumFractionDigits: 2})} (${((ctx.parsed / catData.reduce((a,b)=>a+b,0))*100).toFixed(1)}%)` } }
+        }
+      }
+    });
+  }
+});
+
+// ══════════════════════════════════════════════════════════
+//  Report Download Panel Logic
+// ══════════════════════════════════════════════════════════
+
+let currentTab = 'monthly';
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.period-tab').forEach(function(t) {
+    t.classList.toggle('active', t.id === 'tab-' + tab);
+    t.setAttribute('aria-selected', t.id === 'tab-' + tab);
+  });
+  document.querySelectorAll('.period-panel').forEach(function(p) {
+    p.classList.toggle('active', p.id === 'panel-' + tab);
+  });
+}
+
+function getParams(tab) {
+  const params = new URLSearchParams();
+  params.set('period', tab);
+  if (tab === 'monthly') {
+    params.set('year',  document.getElementById('monthly-year').value);
+    params.set('month', document.getElementById('monthly-month').value);
+  } else if (tab === 'weekly') {
+    params.set('year', document.getElementById('weekly-year').value);
+    params.set('week', document.getElementById('weekly-week').value);
+  } else {
+    params.set('year', document.getElementById('yearly-year').value);
+  }
+  return params;
+}
+
+async function fetchPreview(tab) {
+  const previewEl  = document.getElementById(`preview-${tab}`);
+  const loadingEl  = document.getElementById(`loading-${tab}`);
+  const emptyEl    = document.getElementById(`empty-${tab}`);
+
+  if (!previewEl || !loadingEl || !emptyEl) return;
+
+  // Show loading overlay
+  loadingEl.classList.add('show');
+  // Clear old stat items
+  previewEl.querySelectorAll('.preview-label-tag, .preview-stat').forEach(el => el.remove());
+  if (emptyEl) emptyEl.style.display = 'none';
+
+  const params = getParams(tab);
+  try {
+    const res  = await fetch('/api/report-preview?' + params.toString());
+    const data = await res.json();
+    loadingEl.classList.remove('show');
+
+    if (data.error || data.count === 0) {
+      emptyEl.textContent = data.count === 0
+        ? 'No expense data found for the selected period.'
+        : 'Error fetching data.';
+      emptyEl.style.display = 'block';
+      return;
+    }
+
+    // Build stat items
+    const fmtAmt = v => 'Rs ' + v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    const tag = document.createElement('div');
+    tag.className = 'preview-label-tag';
+    tag.textContent = data.period_label;
+    previewEl.prepend(tag);
+
+    const stats = [
+      { label: 'Total Expenses',   value: fmtAmt(data.total),   cls: 'green' },
+      { label: 'Transactions',     value: data.count,            cls: 'blue' },
+      { label: 'Average Expense',  value: fmtAmt(data.avg),      cls: '' },
+      { label: 'Top Category',     value: data.top_category,     cls: 'gold' },
+    ];
+
+    stats.forEach(s => {
+      const div = document.createElement('div');
+      div.className = 'preview-stat';
+      div.innerHTML = `
+        <div class="preview-stat-label">${s.label}</div>
+        <div class="preview-stat-value ${s.cls}">${s.value}</div>
+      `;
+      previewEl.appendChild(div);
+    });
+
+  } catch(err) {
+    loadingEl.classList.remove('show');
+    if (emptyEl) { emptyEl.textContent = 'Failed to load preview.'; emptyEl.style.display = 'block'; }
+  }
+}
+
+function triggerDownload(tab, format) {
+  const params = getParams(tab);
+  window.location.href = `/download/${format}/${tab}?${params.toString()}`;
+  return false;  // prevent default anchor behaviour
+}
+
+// Auto-load preview for current month on page load
+ready(function() {
+  fetchPreview('monthly');
+});
+</script>
+{% endblock %}
